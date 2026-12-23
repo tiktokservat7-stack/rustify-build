@@ -17,7 +17,7 @@ VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 BUILD_NUMBER="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' android/AndroidManifest.xml | head -1)"
 : "${BUILD_NUMBER:=1}"
 
-MIN_IOS=15.0
+MIN_IOS="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' ios/Info.plist)"
 APP="dist/ios/Rustify.app"
 rm -rf "$APP"
 mkdir -p "$APP"
@@ -36,6 +36,10 @@ xcrun --sdk iphoneos clang \
   -framework Metal -framework AVFoundation -framework AudioToolbox \
   -framework CoreAudio -framework Security -framework CFNetwork \
   -framework GameController
+
+# Local symbols are not needed at runtime; stripping makes the download smaller.
+echo "==> strip"
+xcrun --sdk iphoneos strip -x "$APP/Rustify"
 
 echo "==> bundle"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" ios/Info.plist > "$APP/Info.plist"
